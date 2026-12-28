@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-checkpoint-wrapper
+      name: dsh-checkpoint-wrapper
+      config:
+        enabled: true
+        execute: false
+        minTokens: 5000

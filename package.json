@@ -1,0 +1,36 @@
+{
+  "name": "dsh-checkpoint-wrapper",
+  "version": "0.1.0",
+  "description": "DSH 的 checkpoint 压缩包装器：模型只写自然语言摘要，包装器实时读取可压范围、校验后调用 compress 并复核。",
+  "type": "module",
+  "main": "./src/index.js",
+  "private": true,
+  "exports": {
+    ".": "./src/index.js",
+    "./core": "./src/core.js",
+    "./runner": "./src/runner.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "docs", "cordis.patch.yml", "README.md", "CHANGELOG.md", "LICENSE"],
+  "keywords": ["dsh", "dsh-plugin", "checkpoint", "compression"],
+  "license": "MIT",
+  "author": "xiaoxiaoyu27",
+  "homepage": "https://github.com/xiaoxiaoyu27/dsh-checkpoint-wrapper#readme",
+  "bugs": {
+    "url": "https://github.com/xiaoxiaoyu27/dsh-checkpoint-wrapper/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoxiaoyu27/dsh-checkpoint-wrapper.git"
+  },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "lint": "node --check src/core.js && node --check src/runner.js && node --check src/index.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
