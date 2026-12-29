@@ -16,12 +16,17 @@ export function normalizeConfig(value = {}) {
     const n = Number(input[key]);
     return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
   };
+  const minNoteChars = integer('minNoteChars', DEFAULT_CONFIG.minNoteChars, 1, 20_000);
+  const maxNoteChars = integer('maxNoteChars', DEFAULT_CONFIG.maxNoteChars, 100, 20_000);
+  if (minNoteChars > maxNoteChars) {
+    throw new RangeError(`minNoteChars (${minNoteChars}) 不能大于 maxNoteChars (${maxNoteChars})`);
+  }
   return {
     enabled: input.enabled !== false,
     execute: input.execute === true,
     minTokens: integer('minTokens', DEFAULT_CONFIG.minTokens, 0, 1_000_000),
-    minNoteChars: integer('minNoteChars', DEFAULT_CONFIG.minNoteChars, 1, 20_000),
-    maxNoteChars: integer('maxNoteChars', DEFAULT_CONFIG.maxNoteChars, 100, 20_000),
+    minNoteChars,
+    maxNoteChars,
     maxTopicChars: integer('maxTopicChars', DEFAULT_CONFIG.maxTopicChars, 8, 200),
     maxConsecutiveFailures: integer('maxConsecutiveFailures', DEFAULT_CONFIG.maxConsecutiveFailures, 2, 5),
   };
@@ -118,13 +123,12 @@ export function validateCheckpointInput(raw, configValue = {}) {
     }
   }
   if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
-  const allowed = new Set(['topic', 'note', 'openObjectives', 'dryRun', 'retry']);
+  const allowed = new Set(['topic', 'note', 'openObjectives', 'dryRun']);
   const extra = Object.keys(input).filter((key) => !allowed.has(key));
   if (extra.length > 0) errors.push(`不接受额外参数：${extra.join('、')}。范围编号、块编号和摘要格式由包装器生成`);
   if (typeof input.topic !== 'string') errors.push('topic 必须是自然语言短标题');
   if (typeof input.note !== 'string') errors.push('note 必须是自然语言摘要正文');
   if (input.dryRun !== undefined && typeof input.dryRun !== 'boolean') errors.push('dryRun 必须是布尔值，可省略');
-  if (input.retry !== undefined && typeof input.retry !== 'boolean') errors.push('retry 必须是布尔值，可省略');
 
   let topic = typeof input.topic === 'string' ? input.topic.trim() : '';
   if (/[\r\n]/.test(topic)) errors.push('topic 必须是一行短标题');
@@ -161,7 +165,7 @@ export function validateCheckpointInput(raw, configValue = {}) {
   return {
     ok: errors.length === 0,
     errors,
-    normalized: errors.length === 0 ? { topic, note, openObjectives, dryRun: input.dryRun, retry: input.retry === true } : null,
+    normalized: errors.length === 0 ? { topic, note, openObjectives, dryRun: input.dryRun } : null,
   };
 }
 
@@ -184,7 +188,7 @@ export function formatOutcome(outcome) {
     case 'disabled':
       return `${prefix} 已禁用：未读取状态，未调用 compress。`;
     case 'blocked':
-      return `${prefix} 已熔断：本阶段连续失败，停止压缩尝试。请停下并向用户如实汇报“压缩未完成”及原因；不要重试。只有用户明确重试或 update_stage 成功进入新阶段后才恢复自动尝试。\n最后原因：${outcome.message}`;
+      return `${prefix} 已熔断：本阶段连续失败，停止压缩尝试。请停下并向用户如实汇报“压缩未完成”及原因；不要自行重试。只有宿主用户通过 retry_checkpoint 明确批准，或 update_stage 成功进入新阶段后才恢复尝试。\n最后原因：${outcome.message}`;
     case 'invalid':
       return `${prefix} 输入未通过本地校验，**没有调用 compress**：\n- ${outcome.errors.join('\n- ')}\n把摘要改成自包含的自然语言（结果/变更、验证证据、未完成事项/下一步）后可再试；不要原样重复，本轮已失败 ${outcome.failures} 次。`;
     case 'noop': {

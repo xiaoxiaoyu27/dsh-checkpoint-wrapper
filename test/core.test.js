@@ -63,6 +63,20 @@ test('normalizeConfig accepts safe defaults and ignores invalid numbers', () => 
   assert.equal(normalizeConfig({ enabled: false }).enabled, false);
 });
 
+test('normalizeConfig rejects inverted note length bounds and retry is no longer an input field', () => {
+  assert.throws(
+    () => normalizeConfig({ minNoteChars: 6000, maxNoteChars: 100 }),
+    /minNoteChars \(6000\) 不能大于 maxNoteChars \(100\)/,
+  );
+  const defaults = normalizeConfig();
+  assert.equal(defaults.minNoteChars, DEFAULT_CONFIG.minNoteChars);
+  assert.equal(defaults.maxNoteChars, DEFAULT_CONFIG.maxNoteChars);
+  assert.doesNotThrow(() => normalizeConfig({ minNoteChars: 100, maxNoteChars: 100 }));
+  const retried = validateCheckpointInput({ ...GOOD_INPUT, retry: true });
+  assert.equal(retried.ok, false);
+  assert.ok(retried.errors.some((error) => error.includes('retry')));
+});
+
 test('validateCheckpointInput accepts a good natural-language summary and objective', () => {
   const result = validateCheckpointInput({ ...GOOD_INPUT, openObjectives: '下一步实测并等待用户验收' });
   assert.equal(result.ok, true);

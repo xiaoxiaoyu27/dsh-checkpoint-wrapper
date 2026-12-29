@@ -72,17 +72,39 @@ test('invalid content never reads status or calls compress; second consecutive f
   assert.equal(reads, 0);
 });
 
-test('retry resets a halted circuit and explicit dryRun stays preview even when execute allowed', async () => {
+test('retry input cannot reset a halted circuit or bypass the blocked state', async () => {
+  let reads = 0;
   let compresses = 0;
   const runner = new CheckpointRunner({
     config: { execute: true },
-    hooks: { readStatus: scripted([A, A, EMPTY]), executeCompress: async () => { compresses += 1; return 'Compressed'; } },
+    hooks: {
+      readStatus: async () => { reads += 1; return A; },
+      executeCompress: async () => { compresses += 1; return 'Compressed'; },
+    },
   });
   runner.run({ topic: 'x', note: 'short' });
   const first = await runner.run({ topic: 'x', note: 'short' });
   assert.equal(first.status, 'blocked');
-  // A dryRun call is a non-failure preview after an explicit retry but must not execute.
-  const preview = await runner.run({ ...INPUT, retry: true, dryRun: true });
+  const retried = await runner.run({ ...INPUT, retry: true });
+  assert.equal(retried.status, 'blocked');
+  assert.equal(runner.circuit.halted, true);
+  const retriedDryRun = await runner.run({ ...INPUT, retry: true, dryRun: true });
+  assert.equal(retriedDryRun.status, 'blocked');
+  assert.equal(runner.circuit.halted, true);
+  assert.equal(reads, 0);
+  assert.equal(compresses, 0);
+});
+
+test('explicit dryRun stays preview even when execute is allowed', async () => {
+  let compresses = 0;
+  const runner = new CheckpointRunner({
+    config: { execute: true },
+    hooks: {
+      readStatus: scripted([A, A, EMPTY]),
+      executeCompress: async () => { compresses += 1; return 'Compressed'; },
+    },
+  });
+  const preview = await runner.run({ ...INPUT, dryRun: true });
   assert.equal(preview.status, 'preview');
   assert.equal(compresses, 0);
   assert.equal(runner.circuit.halted, false);

@@ -51,15 +51,6 @@ export class CheckpointRunner {
 
   async run(rawInput, options = {}) {
     if (!this.config.enabled) return { status: 'disabled' };
-    let rawObject = rawInput;
-    if (typeof rawObject === 'string') {
-      try { rawObject = JSON.parse(rawObject); } catch { rawObject = null; }
-    }
-    if (rawObject && typeof rawObject === 'object' && rawObject.retry === true) {
-      this.circuit.failures = 0;
-      this.circuit.halted = false;
-      this.circuit.lastReason = '';
-    }
     if (this.circuit.halted) {
       return { status: 'blocked', message: this.circuit.lastReason || '连续失败后已熔断', failures: this.circuit.failures, halted: true };
     }
